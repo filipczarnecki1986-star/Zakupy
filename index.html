@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Lista zakupów</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Zakupy">
+<meta name="theme-color" content="#4F6B57">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F1E8,#171C19);--card:light-dark(#FFFDF9,#212823);--ink:light-dark(#2F4236,#EDEFE8);--mut:light-dark(#5E6B60,#A9B3A6);--line:light-dark(#E2D7C6,#4A544C);--pri:light-dark(#4F6B57,#9CC3A6);--on:light-dark(#fff,#14201A);--soft:light-dark(#E3EBE2,#2C3B31);--warn:light-dark(#A4502F,#FBB9A0);--peach:light-dark(#FBE3D8,#46271C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:auto;padding:24px 16px 110px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+h1,h2{font-family:'Baloo 2','Trebuchet MS',sans-serif;margin:0;line-height:1.05}h1{font-size:clamp(34px,6vw,48px)}h2{font-size:22px}
+header p{margin:8px 0}
+.bar{height:12px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .25s}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:8px 16px}
+button{cursor:pointer;font-weight:600}input,select{width:100%;border-radius:14px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}[aria-pressed=true],.main{background:var(--pri);color:var(--on);border-color:var(--pri)}
+section h2{display:flex;justify-content:space-between;margin:24px 4px 10px}section:first-child h2{margin-top:0}section h2 span{font:600 15px/1.6 system-ui;color:var(--mut)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:var(--card);border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+li.done{background:var(--soft)}
+.tick{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:center;padding:12px 8px 12px 16px;min-height:64px;border-radius:20px}
+.tick:focus-visible{outline:3px solid var(--pri)}
+.tick svg{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);padding:4px;stroke:none;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.done .tick svg{background:var(--pri);border-color:var(--pri);stroke:var(--on)}
+.tick b{font-size:18px;overflow-wrap:anywhere}.done b{text-decoration:line-through;text-decoration-thickness:1px}.tick small{display:block;font-size:14px;color:var(--mut)}.miss small{color:var(--warn);font-weight:600}
+.act{display:flex;padding-right:8px}.act button{border:0;background:none;color:var(--mut);padding:8px;font-size:14px;min-width:44px}
+@media(max-width:560px){li{grid-template-columns:minmax(0,1fr)}.tick{padding-bottom:0}.act{padding:0 8px 4px 56px}}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:auto;background:#2F4236;color:#fff;border-radius:22px;padding:8px 8px 8px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}#toast[hidden]{display:none}#toast button{background:none;border:0;color:#B6E3C9}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+form{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;gap:8px;margin-bottom:14px}
+form .cancel{grid-column:1/-1}input::placeholder{color:var(--mut);opacity:1}
+#net{font-size:14px;color:var(--mut)}#net.bad{color:var(--warn);font-weight:600}
+[hidden]{display:none!important}
+#login{background:var(--card);border-radius:20px;padding:20px}#login p{margin:0 0 6px}#login:not([hidden]){grid-template-columns:minmax(0,1fr)}#login label{font-size:14px;font-weight:600}#in{margin-top:8px}
+</style></head><body><main>
+<header><h1>Lista zakupów</h1><p id="stat" aria-live="polite">Wczytuję listę…</p><div class="bar"><i id="fill"></i></div><p id="net" role="status">Łączę ze wspólną listą…</p>
+<div class="tools" id="tools" hidden><button id="hide" aria-pressed="false">Ukryj kupione</button><button id="clear">Usuń kupione</button><button id="copy">Kopiuj listę</button><button id="out">Wyloguj</button></div></header>
+<form id="login" hidden><p id="why" role="status">Podaj login i hasło do listy.</p><label for="user">Login</label><input id="user" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required><label for="pass">Hasło</label><input id="pass" type="password" autocomplete="current-password" required><button class="main" id="in">Zaloguj</button></form>
+<div id="list" hidden></div></main><div id="toast" role="status" hidden><span id="msg"></span><button id="undo">Cofnij</button></div>
+<script type="module">
+import * as F from "./firebase.js";
+import {firebaseConfig} from "./config.js";
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const D=['']; // jedna lista, bez działów
+let st={},db=null,off=null,ready=false,hide=false,undo=null,timer;
+const dep=()=>0,items=()=>Object.keys(st).filter(k=>k[0]==='c'&&st[k].n).sort().map(k=>({...st[k],id:k}));
+// Pola do wpisywania powstają raz i nigdy nie są przebudowywane, więc zmiana z drugiego telefonu nie kasuje pisania.
+$('list').innerHTML=D.map((d,i)=>`<section><form id="f${i}" data-d="${i}" autocomplete="off"><input id="name${i}" maxlength="80" aria-label="Produkt" placeholder="Wpisz produkt" enterkeyhint="done"><input id="qty${i}" maxlength="30" aria-label="Ile" placeholder="Ile" enterkeyhint="done"><button class="main" id="go${i}">Dodaj</button><button type="button" class="cancel" id="no${i}" hidden>Anuluj zmianę</button></form><ul id="u${i}"></ul></section>`).join('');
+function render(){
+ const all=items(),done=all.filter(x=>x.done).length,f=document.activeElement?.id;
+ if(ready)$('stat').innerHTML=all.length?`W koszyku <b>${done} z ${all.length}</b> · zostało ${all.length-done}`:'Lista jest pusta. Wpisz pierwszy produkt.';
+ $('fill').style.width=(all.length?done/all.length*100:0)+'%';
+ D.forEach((d,i)=>{const g=all.filter(x=>dep(x)===i),v=g.filter(x=>!hide||!x.done);
+  const h=v.map(x=>`<li class="${x.done?'done':x.miss?'miss':''}"><button class="tick" id="t-${esc(x.id)}" data-a="t" role="checkbox" aria-checked="${!!x.done}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>${esc(x.n)}</b><small>${x.miss&&!x.done?'Nie było · zostaje na liście':esc(x.q)}</small></span></button><div class="act">${[['m',x.miss?'Jest':'Nie było'],['e','Zmień'],['x','Usuń']].map(([a,l])=>`<button id="${a}-${esc(x.id)}" data-a="${a}" aria-label="${l}: ${esc(x.n)}">${l}</button>`).join('')}</div></li>`).join(''),u=$('u'+i);
+  if(u._h!==h){u.innerHTML=h;u._h=h}});
+ if(f&&document.activeElement===document.body)$(f)?.focus({preventScroll:true});
+}
+function toast(m,u){$('msg').textContent=m;undo=u;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
+function put(ch){ // {id: zmienione pola, albo null = usuń}. Zwraca to, co trzeba zapisać, żeby cofnąć.
+ const old={};
+ for(const k in ch){const was=st[k],c=ch[k];
+  old[k]=!was?null:c?Object.fromEntries(Object.keys(c).map(f=>[f,was[f]??false])):was;
+  if(c)st[k]={...was,...c};else delete st[k];
+  const r=F.doc(db,'items',k); // Firestore sam kolejkuje zmiany bez internetu i sam cofa te odrzucone
+  (!c?F.deleteDoc(r):was?F.updateDoc(r,c):F.setDoc(r,c)).catch(()=>toast('Nie zapisano. Ktoś usunął ten produkt albo nie masz dostępu.'))}
+ render();return old}
+const wait=()=>ready||(toast('Nie ma jeszcze połączenia ze wspólną listą.'),false);
+function form(i,id='',n='',q=''){$('f'+i).dataset.e=id;$('name'+i).value=n;$('qty'+i).value=q;$('go'+i).textContent=id?'Zapisz':'Dodaj';$('no'+i).hidden=!id}
+$('list').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.classList.contains('cancel'))return form(b.id.slice(2));
+ const a=b.dataset.a;if(!a||!wait())return;const id=b.id.slice(2),x=st[id];if(!x)return;
+ if(a==='t')toast((x.done?'Wraca na listę: ':'W koszyku: ')+x.n,put({[id]:{done:!x.done,miss:false}}));
+ if(a==='m')toast(x.miss?'Znów do kupienia: '+x.n:'Nie było: '+x.n+'. Zostaje na liście',put({[id]:{miss:!x.miss,done:false}}));
+ if(a==='x')toast('Usunięto: '+x.n,put({[id]:null}));
+ if(a==='e'){const i=dep(x);form(i,id,x.n,x.q);$('name'+i).focus()}};
+$('list').addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,i=+f.dataset.d,n=$('name'+i).value.trim(),q=$('qty'+i).value.trim();if(!n){$('name'+i).focus();return}if(!wait())return;
+ const e=f.dataset.e;if(e&&st[e])toast('Zmieniono: '+n,put({[e]:{n,q}}));
+ else toast('Dopisano: '+n,put({['c'+Date.now()+Math.random().toString(36).slice(2,6)]:{n,q,d:i,done:false,miss:false}}));
+ form(i);$('name'+i).focus()});
+$('undo').onclick=()=>{if(undo&&wait())put(undo);$('toast').hidden=true};
+$('hide').onclick=()=>{hide=!hide;$('hide').setAttribute('aria-pressed',hide);render()};
+$('clear').onclick=()=>{if(!wait())return;const g=items().filter(x=>x.done);if(!g.length)return toast('Nic jeszcze nie jest odhaczone');toast('Usunięto kupione: '+g.length,put(Object.fromEntries(g.map(x=>[x.id,null]))))};
+$('copy').onclick=async()=>{const a=items().filter(x=>!x.done),t=D.map((d,i)=>{const g=a.filter(x=>dep(x)===i);return g.length?g.map(x=>'- '+x.n+(x.q?', '+x.q:'')).join('\n'):''}).filter(Boolean).join('\n\n');if(!t)return toast('Nie ma czego kopiować');try{await navigator.clipboard.writeText(t);toast('Skopiowano to, co zostało do kupienia')}catch{toast('Przeglądarka nie pozwoliła skopiować')}};
+const net=(m,bad)=>{$('net').textContent=m;$('net').className=bad?'bad':''},
+ state=()=>ready&&(navigator.onLine?net('Połączono. Zmiany widać od razu na obu telefonach.'):net('Brak internetu. Możesz dalej zmieniać listę, wyśle się po połączeniu.',1));
+addEventListener('online',state);addEventListener('offline',state);
+function view(on,why){$('login').hidden=on;$('list').hidden=$('tools').hidden=!on;if(!on){$('stat').textContent='';net('');$('why').textContent=why||'Podaj login i hasło do listy.'}}
+if(!firebaseConfig.projectId){$('stat').textContent='Lista nie jest jeszcze podłączona do bazy.';net('Uzupełnij plik config.js.',1)}
+else{
+ const app=F.initializeApp(firebaseConfig),auth=F.getAuth(app);auth.languageCode='pl';
+ db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
+ if(firebaseConfig.emulator){F.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8080);}
+ let why='';
+ F.onAuthStateChanged(auth,u=>{off?.();off=null;ready=false;st={};render();
+  if(!u){view(false,why);why='';return}
+  view(true);$('stat').textContent='Wczytuję listę…';net('Łączę ze wspólną listą…');
+  off=F.onSnapshot(F.collection(db,'items'),s=>{st={};s.docs.forEach(d=>st[d.id]=d.data());ready=true;state();render()},
+   e=>{if(e.code==='permission-denied'){why='Konto '+(u.email||'')+' nie ma dostępu do tej listy. ';F.signOut(auth)}else{ready=false;net('Brak połączenia z bazą. Otwórz listę ponownie.',1)}})});
+ $('login').onsubmit=async ev=>{ev.preventDefault();$('in').disabled=true;$('why').textContent='Loguję…';
+  try{await F.signInWithEmailAndPassword(auth,$('user').value.trim(),$('pass').value)}
+  catch(e){$('why').textContent=/network/.test(e.code)?'Brak internetu. Do pierwszego logowania jest potrzebny.':/too-many/.test(e.code)?'Za dużo prób. Odczekaj kilka minut.':/credential|password|user|email/.test(e.code)?'Zły login albo hasło.':'Logowanie nie wyszło ('+e.code+').'}
+  $('pass').value='';$('in').disabled=false};
+ $('out').onclick=()=>F.signOut(auth);
+}
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
